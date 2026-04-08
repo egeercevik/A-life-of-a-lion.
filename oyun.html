@@ -1,0 +1,186 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public class FullGameSystem : MonoBehaviour
+{
+    [Header("PLAYER")]
+    public CharacterController controller;
+    public FixedJoystick joystick;
+    public float speed = 5f;
+
+    [Header("UI")]
+    public GameObject redScreen;
+    public Text missionText;
+
+    [Header("GAME OBJECTS")]
+    public GameObject matePrefab;
+    public GameObject babyPrefab;
+    public GameObject giraffePrefab;
+    public Transform homePoint;
+
+    private bool hasMate = false;
+    private bool babiesSpawned = false;
+    private bool giraffeSpawned = false;
+
+    private float hungerTimer = 600f;   // 10 dakika
+    private float growTimer = 86400f;   // 24 saat
+
+    private GameObject baby1;
+    private GameObject baby2;
+
+    void Start()
+    {
+        missionText.text = "BİR EŞ BUL";
+        redScreen.SetActive(false);
+
+        SpawnMate();
+    }
+
+    void Update()
+    {
+        MovePlayer();
+
+        if (babiesSpawned)
+        {
+            HandleHunger();
+            HandleGrowth();
+        }
+    }
+
+    // 🐅 HAREKET
+    void MovePlayer()
+    {
+        float h = joystick.Horizontal;
+        float v = joystick.Vertical;
+
+        Vector3 move = new Vector3(h, 0, v);
+
+        if (move.magnitude > 0.1f)
+        {
+            transform.forward = move;
+            controller.Move(move * speed * Time.deltaTime);
+        }
+    }
+
+    // ❤️ ÇARPIŞMA KONTROLÜ
+    void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Mate") && !hasMate)
+        {
+            hasMate = true;
+            Destroy(other.gameObject);
+
+            SpawnBabies();
+            missionText.text = "YAVRULARI BESLE";
+        }
+
+        if (other.CompareTag("Giraffe"))
+        {
+            FeedBabies();
+            Destroy(other.gameObject);
+        }
+    }
+
+    // 🐯 EŞ SPAWN
+    void SpawnMate()
+    {
+        Instantiate(matePrefab, RandomPosition(), Quaternion.identity);
+    }
+
+    // 👶 YAVRULAR
+    void SpawnBabies()
+    {
+        babiesSpawned = true;
+
+        baby1 = Instantiate(babyPrefab, transform.position + Vector3.right, Quaternion.identity);
+        baby2 = Instantiate(babyPrefab, transform.position + Vector3.left, Quaternion.identity);
+
+        hungerTimer = 600f;
+        growTimer = 86400f;
+    }
+
+    // 🍖 AÇLIK
+    void HandleHunger()
+    {
+        hungerTimer -= Time.deltaTime;
+
+        if (hungerTimer <= 0)
+        {
+            redScreen.SetActive(true);
+
+            if (!giraffeSpawned)
+            {
+                SpawnGiraffe();
+                giraffeSpawned = true;
+            }
+        }
+    }
+
+    void FeedBabies()
+    {
+        hungerTimer = 600f;
+        redScreen.SetActive(false);
+        giraffeSpawned = false;
+    }
+
+    // 🦒 ZÜRAFA SPAWN
+    void SpawnGiraffe()
+    {
+        Instantiate(giraffePrefab, RandomPosition(), Quaternion.identity);
+    }
+
+    // 🐾 BÜYÜME
+    void HandleGrowth()
+    {
+        growTimer -= Time.deltaTime;
+
+        if (growTimer <= 0)
+        {
+            GrowUp();
+        }
+    }
+
+    void GrowUp()
+    {
+        if (baby1) Destroy(baby1);
+        if (baby2) Destroy(baby2);
+
+        babiesSpawned = false;
+        hasMate = false;
+
+        missionText.text = "YENİ BİR EŞ BUL";
+
+        SpawnMate();
+
+        growTimer = 86400f;
+    }
+
+    // 🏠 HOME BUTONU
+    public void GoHome()
+    {
+        transform.position = homePoint.position;
+    }
+
+    // 🎲 RANDOM POZİSYON
+    Vector3 RandomPosition()
+    {
+        return new Vector3(
+            Random.Range(-50, 50),
+            0,
+            Random.Range(-50, 50)
+        );
+    }
+}});
+}
+
+function update(){
+  move();
+  checkRewards();
+  draw();
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
